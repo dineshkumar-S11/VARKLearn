@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VARKLearn – Smooth 2.5D Journey</title>
+<style>
+:root{--green:#075b3b;--lime:#dff3a0}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#06130e;font-family:Inter,"Segoe UI",Arial,sans-serif}
+#app{cursor:pointer;position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#214a39,#06130e 78%);color:white}
+#stage{position:absolute;inset:0;perspective:1400px;overflow:hidden;isolation:isolate}
+.layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;opacity:0;transform:translate3d(0,2%,0) scale(1.025);transition:opacity 220ms ease,transform 280ms cubic-bezier(.2,.7,.2,1);will-change:opacity,transform;pointer-events:none}
+.layer.active{opacity:1;transform:translate3d(0,0,0) scale(1)}
+.layer.leaving{opacity:0;transform:translate3d(0,-1%, -100px) scale(1.07)}
+#videoPanel{position:absolute;inset:0;display:grid;place-items:center;padding:7vh 5vw;opacity:0;transform:translateZ(-80px) scale(.96);transition:opacity 220ms ease,transform 280ms cubic-bezier(.2,.7,.2,1);pointer-events:none}
+#videoPanel.active{opacity:1;transform:translateZ(0) scale(1);pointer-events:auto}
+#videoPanel video{display:block;width:min(94vw,1500px);height:min(78vh,850px);object-fit:contain;background:#000;border-radius:18px;box-shadow:0 25px 80px #0009;outline:1px solid #ffffff45}
+.shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,#0005 0%,transparent 25%,transparent 66%,#0009 100%)}
+.top{position:absolute;z-index:4;top:20px;left:26px;right:26px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand{font-size:clamp(16px,2vw,24px);font-weight:800;letter-spacing:.3px;text-shadow:0 2px 14px #0008}
+.counter{padding:9px 16px;border:1px solid #ffffffa8;border-radius:999px;background:#075239e8;font-size:14px;font-weight:800}
+.dots{position:absolute;z-index:4;top:72px;left:28px;display:flex;gap:7px;pointer-events:none}
+.dot{width:7px;height:7px;border-radius:20px;background:#ffffff65;transition:width .3s,background .3s}.dot.active{width:23px;background:var(--lime)}
+.bottom{position:absolute;z-index:4;left:0;right:0;bottom:0;padding:28px 28px 22px;display:flex;align-items:end;justify-content:flex-start;gap:18px;background:linear-gradient(0deg,#000a,transparent);pointer-events:none}
+#caption{font-size:14px;line-height:1.4;max-width:52%;text-shadow:0 2px 10px #000}\n#clickHint{margin-left:auto;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#e8f3e9;background:#075239d9;border:1px solid #ffffff66;border-radius:999px;padding:10px 15px;white-space:nowrap}\n#app.waiting{cursor:pointer}\n#app.waiting #stage{cursor:pointer}
+.controls{display:none}
+button{border:1px solid #ffffff9c;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:800;cursor:pointer;transition:transform .2s,filter .2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.08)}button:disabled{opacity:.45;cursor:wait;transform:none}
+#back{background:#fff;color:#12432f}#forward{background:var(--green);color:white;min-width:132px}
+#progress{position:absolute;z-index:5;left:28px;right:28px;bottom:82px;height:4px;border-radius:20px;background:#ffffff55;overflow:hidden}
+#progressFill{height:100%;width:0;background:var(--lime);border-radius:20px;transition:width .45s ease}
+#finish{display:none;position:absolute;z-index:8;inset:0;place-items:center;background:#06180fdd;padding:24px;text-align:center}
+.card{max-width:520px;padding:34px;border-radius:24px;background:#f8fbf7;color:#123d2d;box-shadow:0 20px 80px #0008}
+.card h1{font-size:clamp(26px,4vw,42px);margin:0 0 10px}.card p{line-height:1.55;margin:0 0 22px}#replay{background:var(--green);color:white}
+@media(max-width:650px){.top{top:14px;left:14px;right:14px}.dots{left:14px;top:60px}.bottom{padding:18px 14px 16px;align-items:center}#caption{font-size:11px;max-width:40%}.controls{gap:7px}button{padding:10px 13px;font-size:12px}#progress{left:14px;right:14px;bottom:68px}#videoPanel{padding:9vh 2vw}#videoPanel video{width:96vw;height:72vh}}
+@media(prefers-reduced-motion:reduce){.layer,#videoPanel{transition-duration:1ms}}
+</style></head>
+<body><main id="app">
+<section id="stage" aria-label="VARKLearn interactive presentation">
+<img id="imageA" class="layer active" src="assets/01-building-wide.webp" alt="VARKLearn campus exterior">
+<img id="imageB" class="layer" src="assets/01-building-wide.webp" alt="">
+<div id="videoPanel"></div><div class="shade"></div>
+</section>
+<div class="top"><div class="brand">VARKLearn</div><div class="counter" id="counter">01 / 11</div></div>
+<div class="dots" id="dots"></div>
+<div id="progress"><div id="progressFill"></div></div>
+<footer class="bottom"><div id="caption">VARKLearn campus – starting view</div><div id="clickHint">Click to continue →</div></footer>
+
+</main>
+<script>
+"use strict";
+const scenes=[
+ {kind:"image",src:"assets/01-building-wide.webp",alt:"VARKLearn campus exterior",caption:"VARKLearn campus – starting view"},
+ {kind:"image",src:"assets/02-building-entrance.webp",alt:"VARKLearn building entrance",caption:"Approaching the VARKLearn entrance"},
+ {kind:"image",src:"assets/03-reception-approach.webp",alt:"VARKLearn reception",caption:"Moving towards the reception"},
+ {kind:"image",src:"assets/04-welcome.webp",alt:"Welcome to VARKLearn",caption:"Welcome to VARKLearn"},
+ {kind:"image",src:"assets/05-vark-model.webp",alt:"The VARK learning model",caption:"Discover the four VARK learning styles"},
+ {kind:"image",src:"assets/06-our-goal.webp",alt:"VARKLearn project goal",caption:"Our goal – personalized learning resources"},
+ {kind:"image",src:"assets/07-process-zone.webp",alt:"VARKLearn four-step process zone",caption:"Entering the four-step process zone"},
+ {kind:"video",src:"assets/step01.mp4",caption:"Step 01 – Behavioural Data Collection"},
+ {kind:"video",src:"assets/step02.mp4",caption:"Step 02 – Prepare and Process"},
+ {kind:"video",src:"assets/step03.mp4",caption:"Step 03 – Machine Learning"},
+ {kind:"video",src:"assets/step04.mp4",caption:"Step 04 – VARK Classification and Prediction"}
+];
+const $=id=>document.getElementById(id);
+let index=0,busy=false,activeImage=$("imageA"),spareImage=$("imageB"),currentVideo=null,advanceTimer=null,videoFallbackTimer=null,videoEnded=false;
+const videoPanel=$("videoPanel");
+scenes.forEach((s,i)=>{const d=document.createElement("span");d.className="dot"+(i===0?" active":"");$("dots").appendChild(d)});
+function updateUI(){
+ $("counter").textContent=String(index+1).padStart(2,"0")+" / "+String(scenes.length).padStart(2,"0");
+ $("caption").textContent=scenes[index].caption;
+ $("progressFill").style.width=((index+1)/scenes.length*100)+"%";
+ [...$("dots").children].forEach((d,i)=>d.classList.toggle("active",i===index));
+
+}
+function stopVideo(){
+ if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}
+ if(videoFallbackTimer){clearTimeout(videoFallbackTimer);videoFallbackTimer=null}
+ if(currentVideo){currentVideo.pause();currentVideo.removeAttribute("src");currentVideo.load();currentVideo=null} videoEnded=false;
+ videoPanel.classList.remove("active");videoPanel.replaceChildren();
+}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+function preloadImage(url){
+ return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("Could not load "+url));im.src=url;if(im.decode)im.decode().then(()=>resolve(im)).catch(()=>{});});
+}
+async function showImage(scene){
+ await preloadImage(scene.src);
+ stopVideo();
+ spareImage.src=scene.src;spareImage.alt=scene.alt;
+ spareImage.classList.add("active");
+ activeImage.classList.remove("active");
+ await wait(260);
+ activeImage.classList.remove("leaving");
+ const old=activeImage;activeImage=spareImage;spareImage=old;
+ spareImage.classList.remove("active");spareImage.alt="";
+}
+async function showVideo(scene){
+ activeImage.classList.remove("active");spareImage.classList.remove("active");
+ stopVideo();
+ const v=document.createElement("video");
+ v.src=scene.src;v.controls=false;v.playsInline=true;v.muted=true;v.preload="metadata";
+ v.setAttribute("aria-label",scene.caption);
+ const markReady=()=>{$("clickHint").textContent="Click to continue →";};
+ v.addEventListener("ended",markReady,{once:true});
+ v.addEventListener("error",()=>{$("caption").textContent=scene.caption+" — video unavailable.";markReady();},{once:true});
+ videoPanel.appendChild(v);currentVideo=v;
+ videoPanel.classList.add("active");
+ await new Promise(resolve=>{if(v.readyState>=2)return resolve();v.addEventListener("canplay",resolve,{once:true});v.addEventListener("error",resolve,{once:true});});
+ const playAttempt=v.play();
+ if(playAttempt&&playAttempt.catch)playAttempt.catch(()=>{
+   $("caption").textContent=scene.caption+" — click to continue.";
+   markReady();
+ });
+}
+async function go(nextIndex){
+ if(busy)return;
+ if(nextIndex>=scenes.length){stopVideo();$("caption").textContent="The VARKLearn research journey is complete.";return}
+ if(nextIndex<0)return;
+ busy=true;
+ try{
+   const target=scenes[nextIndex];
+   if(target.kind==="image")await showImage(target);else await showVideo(target);
+   index=nextIndex;updateUI();
+   videoEnded=target.kind!=="video";$("clickHint").textContent="Click to continue →";$("app").classList.add("waiting");
+ }catch(err){$("caption").textContent="Unable to load this scene. Please click to continue.";console.error(err)}
+ finally{busy=false}
+}
+
+updateUI();
+// Manual navigation: each click advances exactly one scene.
+$("app").classList.add("waiting");
+$("app").addEventListener("click",()=>{
+ if(busy)return;
+ if(index<scenes.length-1)go(index+1);
+ else {
+  $("caption").textContent="The VARKLearn research journey is complete.";
+  $("clickHint").textContent="Journey complete";
+ }
+});
+</script></main></body></html>

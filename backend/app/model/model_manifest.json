@@ -1,0 +1,39 @@
+{
+  "selected_model_by": "highest mean 5-fold cross-validation macro-F1; tie-breaker macro recall",
+  "selected_model": "Support Vector Machine",
+  "target_columns": [
+    "V",
+    "A",
+    "R",
+    "K"
+  ],
+  "target_names": [
+    "Visual",
+    "Aural",
+    "Read/Write",
+    "Kinesthetic"
+  ],
+  "features": [
+    "vle1",
+    "vle2",
+    "vle3",
+    "vle4",
+    "vle5",
+    "vle6",
+    "vle7",
+    "vle8",
+    "vle9"
+  ],
+  "training_rows": 634,
+  "held_out_test_rows_not_used_for_selection_or_fit": 159,
+  "cv": {
+    "method": "KFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "preprocessing": "log1p + StandardScaler fitted separately within each CV fold; final pipeline refitted on full training partition",
+  "multi_label_strategy": "One binary classifier per VARK label using MultiOutputClassifier; ties preserved",
+  "sklearn_version": "1.8.0",
+  "note": "This is model development and selection, not final held-out test evaluation. See Phase 5."
+}

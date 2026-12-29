@@ -1,0 +1,15 @@
+VARKLearn - Logout / Browser Back Navigation Fix
+
+Changes:
+- Protected routes (/profile, /student/dashboard, /admin/dashboard) revalidate /api/auth/me on initial load, pageshow (including BFCache restore), and browser popstate.
+- Logout redirects with location.replace('/login') to avoid leaving the logout action as a history entry.
+- Dashboard API fetches use cache: no-store.
+- Flask API responses include Cache-Control: no-store and related anti-cache headers.
+- Vite development responses for protected routes include no-store headers.
+
+Packaging:
+- Source code, public assets, backend files, configuration, package-lock.json, and the supplied local environment file are retained.
+- node_modules and Python virtual environments are excluded because they are platform-specific/generated dependencies. Reinstall with npm ci and pip install -r backend/requirements.txt.
+
+Important:
+- This patch has not been tested in the user's actual browser/session. After replacing the project, run the logout -> Back -> Refresh test.
